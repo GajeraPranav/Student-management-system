@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Student Management System</title>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  margin: 0;
+  background: linear-gradient(135deg, #141e30, #243b55);
+  color: white;
+}
+
+nav {
+  background: rgba(0,0,0,0.8);
+  padding: 15px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+nav h1 { color: #00e5ff; }
+nav ul { list-style: none; display: flex; gap: 25px; }
+nav ul li { cursor: pointer; }
+nav ul li:hover { color: #00e5ff; }
+
+.section { display: none; padding: 40px; }
+.active { display: block; }
+
+.box {
+  background: rgba(0,0,0,0.6);
+  padding: 25px;
+  max-width: 750px;
+  margin: auto;
+  border-radius: 12px;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 6px;
+  border: none;
+}
+
+input, select { background: #222; color: white; }
+
+button {
+  background: #00e5ff;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #00bcd4; }
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+th, td {
+  border: 1px solid #444;
+  padding: 10px;
+  text-align: center;
+}
+th { background: #111; }
+
+.pass { color: #4caf50; font-weight: bold; }
+.fail { color: #ff5252; font-weight: bold; }
+
+.msg {
+  margin-top: 10px;
+  font-weight: bold;
+  color: #ffcc00;
+}
+</style>
+</head>
+
+<body>  
+
+<nav>
+  <h1>Smart Student Management System</h1>
+  <ul id="menu" style="display:none;">
+    <li onclick="showSection('home')">Home</li>
+    <li onclick="showSection('system')">Dashboard</li>
+    <li onclick="logout()">Logout</li>
+  </ul>
+</nav>
+
+<div class="section" id="home">
+  <div class="box">
+    <h2>Welcome 🎓</h2>
+    <p>Manage students, branches and marks easily.</p>
+  </div>
+</div>
+
+<div class="section active" id="login">
+  <div class="box">
+    <h2>Admin Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p id="loginMsg" class="msg"></p>
+  </div>
+</div>
+
+<div class="section" id="system">
+  <div class="box">
+    <h2>Add Student</h2>
+
+    <input type="text" id="sid" placeholder="14 Digit Student ID"
+      maxlength="14" inputmode="numeric">
+
+    <input type="text" id="name" placeholder="Name">
+
+    <select id="department">
+      <option value="">Select Branch</option>
+      <option>Computer Engineering</option>
+      <option>Information Technology</option>
+      <option>Artificial Intelligence & Data Science</option>
+      <option>Computer Science Engineering</option>
+      <option>Mechanical Engineering</option>
+      <option>Civil Engineering</option>
+      <option>Electrical Engineering</option>
+      <option>Electronics & Communication Engineering</option>
+      <option>Chemical Engineering</option>
+      <option>Automobile Engineering</option>
+      <option>Mechatronics Engineering</option>
+      <option>Aeronautical Engineering</option>
+      <option>Biomedical Engineering</option>
+      <option>Mining Engineering</option>
+      <option>Petroleum Engineering</option>
+      <option>BCA</option>
+      <option>BBA</option>
+      <option>B.Com</option>
+      <option>B.Sc</option>
+      <option>MCA</option>
+      <option>MBA</option>
+    </select>
+
+    <input type="text" id="course" placeholder="Course">
+    <input type="number" id="marks" placeholder="Marks">
+
+    <button id="addBtn" onclick="addStudent()">Add Student</button>
+
+    <p id="studentMsg" class="msg"></p>
+
+    <h2>Student Records</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Branch</th>
+          <th>Course</th>
+          <th>Marks</th>
+          <th>Status</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+// Admin Credentials
+const ADMIN_USERNAME = "admin";
+const ADMIN_PASSWORD = "1234";
+
+// Elements
+const menu = document.getElementById("menu");
+const addBtn = document.getElementById("addBtn");
+const tableBody = document.getElementById("tableBody");
+const studentMsg = document.getElementById("studentMsg");
+
+const sid = document.getElementById("sid");
+const name = document.getElementById("name");
+const department = document.getElementById("department");
+const course = document.getElementById("course");
+const marks = document.getElementById("marks");
+
+const username = document.getElementById("username");
+const password = document.getElementById("password");
+const loginMsg = document.getElementById("loginMsg");
+
+// Track edit index
+let editIndex = -1;
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+
+  if (id === "login") {
+    username.value = "";
+    password.value = "";
+    loginMsg.innerText = "";
+  }
+}
+
+function login() {
+  let u = username.value.trim();
+  let p = password.value.trim();
+
+  if (u === "" || p === "") {
+    alert("Please enter username and password!");
+    return;
+  }
+
+  if (u !== ADMIN_USERNAME || p !== ADMIN_PASSWORD) {
+    alert("Invalid Username or Password!");
+    return;
+  }
+
+  menu.style.display = "flex";
+  showSection('home');
+  lockFieldsIfIdInvalid();
+}
+
+function logout() {
+  menu.style.display = "none";
+  username.value = "";
+  password.value = "";
+  clearInputs();
+  studentMsg.innerText = "";
+  editIndex = -1;
+  addBtn.innerText = "Add Student";
+  showSection('login');
+  alert("Logged out successfully!");
+}
+
+// Only digits allowed in Student ID
+sid.addEventListener("input", () => {
+  sid.value = sid.value.replace(/\D/g, "");
+  lockFieldsIfIdInvalid();
+});
+
+function validStudentID(id) {
+  return /^\d{14}$/.test(id);
+}
+
+function lockFieldsIfIdInvalid() {
+  let isValid = validStudentID(sid.value);
+
+  name.disabled = !isValid;
+  department.disabled = !isValid;
+  course.disabled = !isValid;
+  marks.disabled = !isValid;
+  addBtn.disabled = !isValid;
+
+  if (!isValid) {
+    studentMsg.innerText = "Enter 14 digit Student ID first!";
+  } else {
+    studentMsg.innerText = "";
+  }
+}
+
+function addStudent() {
+  studentMsg.innerText = "";
+
+  let studentId = sid.value.trim();
+  let studentName = name.value.trim();
+  let dept = department.value.trim();
+  let studentCourse = course.value.trim();
+  let studentMarks = marks.value.trim();
+
+  if (
+    studentId === "" ||
+    studentName === "" ||
+    dept === "" ||
+    studentCourse === "" ||
+    studentMarks === ""
+  ) {
+    studentMsg.innerText = "Please fill all fields!";
+    return;
+  }
+
+  if (!validStudentID(studentId)) {
+    studentMsg.innerText = "Invalid Student ID! Must be 14 digits.";
+    return;
+  }
+
+  let m = Number(studentMarks);
+  if (isNaN(m) || m < 0 || m > 100) {
+    studentMsg.innerText = "Marks must be between 0 and 100!";
+    return;
+  }
+
+  if (editIndex === -1) {
+    // ADD
+    students.push({
+      sid: studentId,
+      name: studentName,
+      dept: dept,
+      course: studentCourse,
+      marks: m
+    });
+    studentMsg.innerText = "Student Added Successfully ✅";
+  } else {
+    // UPDATE
+    students[editIndex] = {
+      sid: studentId,
+      name: studentName,
+      dept: dept,
+      course: studentCourse,
+      marks: m
+    };
+    studentMsg.innerText = "Student Updated Successfully ✏️";
+    editIndex = -1;
+    addBtn.innerText = "Add Student";
+  }
+
+  localStorage.setItem("students", JSON.stringify(students));
+  displayStudents();
+  clearInputs();
+  lockFieldsIfIdInvalid();
+}
+
+function displayStudents() {
+  tableBody.innerHTML = "";
+
+  students.forEach((s, i) => {
+    let status = s.marks >= 35 ? "Pass" : "Fail";
+    let cls = s.marks >= 35 ? "pass" : "fail";
+
+    tableBody.innerHTML += `
+      <tr>
+        <td>${s.sid}</td>
+        <td>${s.name}</td>
+        <td>${s.dept}</td>
+        <td>${s.course}</td>
+        <td>${s.marks}</td>
+        <td class="${cls}">${status}</td>
+        <td>
+          <button onclick="editStudent(${i})">Edit</button>
+          <button onclick="deleteStudent(${i})">Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+function editStudent(i) {
+  let s = students[i];
+
+  sid.value = s.sid;
+  name.value = s.name;
+  department.value = s.dept;
+  course.value = s.course;
+  marks.value = s.marks;
+
+  editIndex = i;
+  addBtn.innerText = "Update Student";
+  lockFieldsIfIdInvalid();
+}
+
+function deleteStudent(i) {
+  students.splice(i, 1);
+  localStorage.setItem("students", JSON.stringify(students));
+  displayStudents();
+}
+
+function clearInputs() {
+  sid.value = "";
+  name.value = "";
+  course.value = "";
+  marks.value = "";
+  department.value = "";
+}
+
+// Initial load
+displayStudents();
+lockFieldsIfIdInvalid();
+</script>
+
+
+</body>
+</html>
